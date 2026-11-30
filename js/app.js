@@ -33,6 +33,7 @@
       theme: theme === 'light' ? 'light' : 'dark',
       teams: overrides || {},
       results: {},
+      tournamentResults: {},
       playoffs: null,
       celebrated: false,
       tournamentHistory: [],
@@ -163,6 +164,17 @@
         });
 
         LAS.storage.save(state);
+
+        // Cambiar automáticamente al siguiente torneo si existe
+        const nextTournamentId = LAS.getNextSemester(state.tournamentId);
+        if (nextTournamentId) {
+          LAS.dom.toast('¡' + champion.name + ' es el campeón del ' + state.tournamentId + '! Pasando a ' + LAS.getTournament(nextTournamentId).fullName + '...', 'success');
+          setTimeout(() => {
+            startTournament(nextTournamentId);
+          }, 2500);
+        } else {
+          LAS.dom.toast('¡' + champion.name + ' es el campeón! Todas las temporadas han sido completadas.', 'success');
+        }
       }
 
       // Recalcular tabla anual después de cada partido (fecha a fecha)
@@ -766,13 +778,7 @@
       const tournament = current.tournament;
 
       if (current.playoffs && current.playoffs.champion) {
-        // Temporada completa: ofrecer siguiente semestre si existe
-        const nextSemester = LAS.getNextSemester(state.tournamentId);
-        if (nextSemester) {
-          location.hash = '#simulador';
-          // El botón del héroe ya se actualiza en renderHero
-          return;
-        }
+        // Temporada completa: navegar a playoffs para ver resultados
         location.hash = '#playoffs';
         return;
       }
@@ -782,7 +788,16 @@
       }
       const next = LAS.fixtures.nextRound(current.fixtures, state.results);
       if (next) simulateRound(next.number);
-      else simulateSeason();
+      else {
+        // No quedan partidos pendientes, ir a playoffs
+        if (current.playoffs) {
+          simulatePlayoffs();
+        } else {
+          // No hay más partidos y no hay playoffs creados aún
+          // Esto no debería pasar normalmente, pero por seguridad:
+          LAS.dom.toast('No hay más partidos pendientes en fase regular.', 'info');
+        }
+      }
     } catch (error) {
       console.error('Error en hero primary:', error);
     }
@@ -801,10 +816,18 @@
       const prevTableAnnual = state.tableAnnual || [];
       const prevSemesterChampions = state.semesterChampions || {};
       const prevTournamentHistory = state.tournamentHistory || [];
+      // Guardar resultados del torneo actual antes de cambiar
+      if (state.tournamentId) {
+        state.tournamentResults = state.tournamentResults || {};
+        state.tournamentResults[state.tournamentId] = state.results;
+      }
       state = createState(tournamentId, theme, overrides);
       state.tableAnnual = prevTableAnnual;
       state.semesterChampions = prevSemesterChampions;
       state.tournamentHistory = prevTournamentHistory;
+      // Cargar resultados del nuevo torneo si existen
+      state.tournamentResults = state.tournamentResults || {};
+      state.results = state.tournamentResults[tournamentId] || {};
       uiState.fixtureRound = null;
       uiState.teamsQuery = '';
       applyTheme(theme);
