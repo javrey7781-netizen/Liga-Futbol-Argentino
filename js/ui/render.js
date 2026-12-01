@@ -93,8 +93,16 @@
       const cargarBtn = document.getElementById('hero-cargar-btn');
 
       if (nuevaBtn) {
-        nuevaBtn.textContent = 'Nueva Temporada';
-        nuevaBtn.dataset.action = 'nueva-temporada';
+        if (ctx.playoffs && ctx.playoffs.champion) {
+          nuevaBtn.textContent = 'Siguiente torneo';
+          nuevaBtn.dataset.action = 'nueva-temporada';
+        } else if (ctx.playoffs) {
+          nuevaBtn.textContent = 'Jugar playoffs';
+          nuevaBtn.dataset.action = 'hero-primary';
+        } else {
+          nuevaBtn.textContent = 'Simular fecha';
+          nuevaBtn.dataset.action = 'hero-primary';
+        }
       }
 
       if (cargarBtn) {
@@ -384,8 +392,7 @@
             '<div><span class="eyebrow">' + esc(group.name) + '</span><h3>Tabla de posiciones</h3></div>' +
             '<span class="pill">' + group.played + '/' + group.total + ' partidos</span>' +
           '</div>' +
-          '<div class="table-wrap"><table class="standings">' +
-          '<thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DIF</th><th>PTS</th><th>Últimos 5</th></tr></thead>' +
+          '<thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DIF</th><th>PTS</th></tr></thead>' +
           '<tbody>' + rows + '</tbody>' +
           '</table></div>' + legend +
         '</section>';

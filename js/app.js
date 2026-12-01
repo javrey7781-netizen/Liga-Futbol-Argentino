@@ -194,18 +194,19 @@
         return Object.entries(teamsObj).map(([id, t]) => Object.assign({ teamId: id }, t));
       };
 
-      const semesters = [];
+      const semestersMap = new Map();
 
-      // Agregar historial previo (excluyendo torneo actual para no duplicar)
+      // Agregar historial previo (deduplicar por tournamentId)
       if (state.tournamentHistory) {
         state.tournamentHistory.forEach((h) => {
-          if (h.tournamentId !== state.tournamentId) {
-            semesters.push({ season: h.season || h.tournamentId, groups: [{ rows: toRows(h.teams) }] });
-          }
+          semestersMap.set(h.tournamentId, {
+            season: h.season || h.tournamentId,
+            groups: [{ rows: toRows(h.teams) }]
+          });
         });
       }
 
-      // Agregar torneo actual con sus datos actuales
+      // Agregar torneo actual con sus datos actuales (sobrescribe si ya existe)
       const ctx = buildContext();
       const currentTeams = {};
       ctx.standings.forEach((group) => {
@@ -222,7 +223,12 @@
           };
         });
       });
-      semesters.push({ season: ctx.tournament.season, groups: [{ rows: toRows(currentTeams) }] });
+      semestersMap.set(state.tournamentId, {
+        season: ctx.tournament.season,
+        groups: [{ rows: toRows(currentTeams) }]
+      });
+
+      const semesters = Array.from(semestersMap.values());
 
       if (semesters.length > 0) {
         state.tableAnnual = LAS.standings.computeTableAnnual(semesters);
@@ -778,7 +784,15 @@
       const tournament = current.tournament;
 
       if (current.playoffs && current.playoffs.champion) {
-        // Temporada completa: navegar a playoffs para ver resultados
+        // Temporada completa: cambiar automáticamente al siguiente torneo
+        const nextSemester = LAS.getNextSemester(state.tournamentId);
+        if (nextSemester) {
+          startTournament(nextSemester);
+          LAS.dom.toast('Nueva temporada iniciada: ' + LAS.getTournament(nextSemester).fullName, 'success');
+          location.hash = '#fixture';
+          return;
+        }
+        // No hay más torneos, mostrar playoffs
         location.hash = '#playoffs';
         return;
       }
@@ -789,13 +803,16 @@
       const next = LAS.fixtures.nextRound(current.fixtures, state.results);
       if (next) simulateRound(next.number);
       else {
-        // No quedan partidos pendientes, ir a playoffs
+        // No quedan partidos pendientes en fase regular, ir a playoffs
         if (current.playoffs) {
           simulatePlayoffs();
         } else {
-          // No hay más partidos y no hay playoffs creados aún
-          // Esto no debería pasar normalmente, pero por seguridad:
-          LAS.dom.toast('No hay más partidos pendientes en fase regular.', 'info');
+          // Los playoffs aún no se crearon, crearlos y navegar a playoffs
+          const ctx = buildContext();
+          const standings = LAS.standings.compute(state, current.tournament, current.fixtures);
+          LAS.playoffs.ensure(state, current.tournament, current.fixtures, standings);
+          LAS.dom.toast('Fase regular completa. Navegando a playoffs...', 'success');
+          location.hash = '#playoffs';
         }
       }
     } catch (error) {
