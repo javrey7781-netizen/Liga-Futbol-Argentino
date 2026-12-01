@@ -347,43 +347,43 @@
 
   function simulatePlayoffs() {
     try {
-      let current = buildContext();
+      const current = buildContext();
 
       if (!current.playoffs) {
         LAS.dom.toast('Primero hay que terminar la fase regular.', 'error');
         return;
       }
 
-      let count = 0;
-      let guard = 0;
-
-      while (current.playoffs && !current.playoffs.champion && guard < 12) {
-        guard++;
-        const pending = LAS.playoffs.pendingMatches(state);
-        if (!pending.length) break;
-
-        pending.forEach((match) => {
-          if (!state.results[match.id]) {
-            state.results[match.id] = LAS.sim.simulateMatch(state, match.home, match.away, {
-              matchId: match.id,
-              knockout: true,
-              neutral: !!match.neutral
-            });
-            count++;
-          }
-        });
-
-        const standings = LAS.standings.compute(state, current.tournament, current.fixtures);
-        LAS.playoffs.ensure(state, current.tournament, current.fixtures, standings);
-        current = buildContext();
+      if (current.playoffs.champion) {
+        LAS.dom.toast('El torneo ya tiene campeón.', 'info');
+        return;
       }
 
-      if (!count) {
+      const pendingRound = current.playoffs.rounds.find((round) =>
+        round.matches.some((match) => !state.results[match.id])
+      );
+
+      if (!pendingRound) {
         LAS.dom.toast('No hay partidos de playoffs pendientes.', 'info');
         return;
       }
 
-      LAS.dom.toast('Playoffs simulados: ' + count + ' partidos.', 'success');
+      let count = 0;
+      pendingRound.matches.forEach((match) => {
+        if (!state.results[match.id]) {
+          state.results[match.id] = LAS.sim.simulateMatch(state, match.home, match.away, {
+            matchId: match.id,
+            knockout: true,
+            neutral: !!match.neutral
+          });
+          count++;
+        }
+      });
+
+      const standings = LAS.standings.compute(state, current.tournament, current.fixtures);
+      LAS.playoffs.ensure(state, current.tournament, current.fixtures, standings);
+
+      LAS.dom.toast(pendingRound.name + ' simulada' + (count === 1 ? '' : 's') + ': ' + count + ' partido' + (count === 1 ? '' : 's') + '.', 'success');
       afterSimulation([]);
     } catch (error) {
       console.error('Error simulando playoffs:', error);
@@ -849,7 +849,7 @@
       // Cargar resultados del nuevo torneo si existen
       state.tournamentResults = state.tournamentResults || {};
       state.results = state.tournamentResults[tournamentId] || {};
-      uiState.fixtureRound = null;
+      uiState.fixtureRound = 1;
       uiState.teamsQuery = '';
       applyTheme(theme);
       refresh();

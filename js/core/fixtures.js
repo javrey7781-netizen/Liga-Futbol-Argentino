@@ -70,34 +70,35 @@
       rounds.push({ number: r + 1, matches, type: 'regular' });
     }
 
-    // Fecha interzonal (usando configuración del torneo)
-    if (tournament.interzonales && tournament.interzonales.length) {
-      const interMatches = tournament.interzonales.map((pair, i) =>
-        ({
-          id: 'm-9-0-' + i,
-          round: regularRounds + 1,
-          groupIndex: -1,
-          group: 'Interzonal',
-          home: pair[0],
-          away: pair[1]
-        })
-      );
-      rounds.push({ number: regularRounds + 1, matches: interMatches, type: 'interzonal' });
-    }
+    // Única fecha cruzada: clásicos + interzonales hasta cubrir a los
+    // 30 equipos una sola vez (15 partidos, sin fecha libre).
+    const crossPairs = [];
+    const used = new Set();
+    const valid = (pair) => pair && pair[0] && pair[1] && pair[0] !== pair[1];
+    const addPair = (pair) => {
+      if (!valid(pair)) return false;
+      if (used.has(pair[0]) || used.has(pair[1])) return false;
+      used.add(pair[0]);
+      used.add(pair[1]);
+      crossPairs.push(pair);
+      return true;
+    };
 
-    // Fecha de clásicos (usando configuración del torneo)
-    if (tournament.clasicos && tournament.clasicos.length) {
-      const clasicosMatches = tournament.clasicos.map((pair, i) =>
-        ({
-          id: 'm-10-0-' + i,
-          round: regularRounds + 2,
-          groupIndex: -1,
-          group: 'Clásicos',
-          home: pair[0],
-          away: pair[1]
-        })
-      );
-      rounds.push({ number: regularRounds + 2, matches: clasicosMatches, type: 'clasicos' });
+    (tournament.clasicos || []).forEach(addPair);
+    (tournament.interzonales || []).forEach((pair) => {
+      if (crossPairs.length < 15) addPair(pair);
+    });
+
+    if (crossPairs.length) {
+      const crossMatches = crossPairs.map((pair, i) => ({
+        id: 'm-x-0-' + i,
+        round: regularRounds + 1,
+        groupIndex: -1,
+        group: 'Interzonal',
+        home: pair[0],
+        away: pair[1]
+      }));
+      rounds.push({ number: regularRounds + 1, matches: crossMatches, type: 'interzonal' });
     }
 
     return rounds;

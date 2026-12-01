@@ -89,7 +89,7 @@
       rounds: 'single',
       points: { win: 3, draw: 1, loss: 0 },
       totalRounds: 16,
-      regularRounds: 14,
+      regularRounds: 15,
       groups: [
         { name: 'Zona A', teamIds: ZONA_A },
         { name: 'Zona B', teamIds: ZONA_B }

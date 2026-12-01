@@ -94,11 +94,11 @@
 
       if (nuevaBtn) {
         if (ctx.playoffs && ctx.playoffs.champion) {
-          nuevaBtn.textContent = 'Siguiente torneo';
-          nuevaBtn.dataset.action = 'nueva-temporada';
-        } else if (ctx.playoffs) {
-          nuevaBtn.textContent = 'Jugar playoffs';
+          nuevaBtn.textContent = 'Jugar otro torneo';
           nuevaBtn.dataset.action = 'hero-primary';
+        } else if (ctx.playoffs || played >= total) {
+          nuevaBtn.textContent = 'Siguiente fase';
+          nuevaBtn.dataset.action = 'go-playoffs';
         } else {
           nuevaBtn.textContent = 'Simular fecha';
           nuevaBtn.dataset.action = 'hero-primary';
@@ -203,7 +203,7 @@
           '<span class="pill pill--gold">' + esc(champion.name) + '</span></div>' +
           '<div class="card-cta">' +
             '<a class="btn btn-primary btn-sm" href="#playoffs">Ver playoffs</a>' +
-            '<button type="button" class="btn btn-ghost btn-sm" data-action="new-tournament">Jugar otro torneo</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="hero-primary">Jugar otro torneo</button>' +
           '</div>' +
         '</section>';
       } else if (ctx.playoffs) {
@@ -246,14 +246,14 @@
           '</tr>';
         }).join('');
 
-      return '<section class="card">' +
-        '<div class="card-head"><div><span class="eyebrow">' + esc(group.name) + '</span><h3>Tabla</h3></div>' +
-        '<a class="text-link" href="#tabla">Ver completa</a></div>' +
-        '<div class="table-wrap"><table class="standings standings--mini">' +
-        '<thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>DIF</th><th>PTS</th></tr></thead>' +
-        '<tbody>' + rows + '</tbody>' +
-        '</table></div>' +
-      '</section>';
+        return '<section class="card">' +
+          '<div class="card-head"><div><span class="eyebrow">' + esc(group.name) + '</span><h3>Tabla</h3></div>' +
+          '<a class="text-link" href="#tabla">Ver completa</a></div>' +
+          '<div class="table-wrap"><table class="standings standings--mini">' +
+          '<thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>DIF</th><th>PTS</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody>' +
+          '</table></div>' +
+        '</section>';
     } catch (error) {
       console.error('Error renderizando mini tabla:', error);
       return '';
@@ -347,32 +347,12 @@
       const container = document.getElementById('standings-content');
       if (!container) return;
 
-      const tableAnnual = ctx.state.tableAnnual || [];
-      const rawChampions = ctx.state.semesterChampions || {};
-      const champions = {
-        apertura: rawChampions['liga-apertura-2026'],
-        clausura: rawChampions['liga-clausura-2026'],
-        copaArgentina: ctx.state.copaChampion
-      };
-      const cups = LAS.standings.computeInternationalCups(tableAnnual, champions);
-      const libSet = new Set(cups.libertadores.map((c) => c.teamId));
-      const sudSet = new Set(cups.sudamericana.map((c) => c.teamId));
-
-      const cupBadge = (teamId) => {
-        if (libSet.has(teamId)) return '<span class="cup cup--lib">L</span>';
-        if (sudSet.has(teamId)) return '<span class="cup cup--sud">S</span>';
-        return '';
-      };
-
       const tables = ctx.standings.map((group) => {
         const rows = group.rows.map((row) => {
           const team = resolve(ctx, row.teamId);
-          const inLib = libSet.has(row.teamId);
-          const inSud = sudSet.has(row.teamId);
-          const cupBadgeHtml = inLib ? '<span class="cup cup--lib">L</span>' : (inSud ? '<span class="cup cup--sud">S</span>' : '');
           return '<tr class="' + (row.qualified ? 'is-qualified' : '') + '">' +
             '<td class="pos">' + row.rank + '</td>' +
-            '<td><span class="team-inline">' + badge(team, 'badge--xs') + '<span>' + esc(team.name) + '</span></span>' + cupBadge + '</td>' +
+            '<td><span class="team-inline">' + badge(team, 'badge--xs') + '<span>' + esc(team.name) + '</span></span></td>' +
             '<td>' + row.pj + '</td>' +
             '<td>' + row.pg + '</td>' +
             '<td>' + row.pe + '</td>' +
@@ -510,7 +490,7 @@
             '<div class="champion-team">' + badge(champion, 'badge--xl') + '<h2>' + esc(champion.name) + '</h2></div>' +
             '<p>' + esc(ctx.tournament.fullName) + '</p>' +
             '<div class="card-cta">' +
-              '<button type="button" class="btn btn-primary btn-sm" data-action="new-tournament">Jugar otro torneo</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" data-action="hero-primary">Jugar otro torneo</button>' +
               '<button type="button" class="btn btn-ghost btn-sm" data-action="export">Exportar partida</button>' +
             '</div>' +
           '</section>'
@@ -522,8 +502,8 @@
           '<div class="card-tools">' +
             '<span class="pill pill--gold">' + (champion ? 'Campeón definido' : 'En juego') + '</span>' +
             (champion
-              ? '<button type="button" class="btn btn-ghost btn-sm" data-action="new-tournament">Nuevo torneo</button>'
-              : '<button type="button" class="btn btn-primary btn-sm" data-action="sim-playoffs">Simular pendientes</button>') +
+              ? '<button type="button" class="btn btn-ghost btn-sm" data-action="hero-primary">Jugar otro torneo</button>'
+              : '<button type="button" class="btn btn-primary btn-sm" data-action="sim-playoffs">Simular Fase</button>') +
           '</div>' +
         '</div>' +
         '<div class="bracket bracket--' + ctx.playoffs.rounds.length + '" style="--cols:' +
@@ -603,7 +583,6 @@
       if (!container) return;
 
       const tableAnnual = ctx.state.tableAnnual || [];
-      const tableAnnualSemesters = ctx.state.tableAnnualSemesters || 0;
       const champions = {
         apertura: (ctx.state.semesterChampions || {})['liga-apertura-2026'],
         clausura: (ctx.state.semesterChampions || {})['liga-clausura-2026'],
@@ -681,7 +660,7 @@
         '</div>' +
 
         '<section class="card relegation-card" style="margin-top:22px">' +
-          '<div class="card-head"><div><span class="eyebrow">Tabla Anual Acumulada' + (tableAnnualSemesters >= 2 ? ' - Final' : tableAnnualSemesters === 1 ? ' - Parciales' : '') + '</span><h3>Posiciones del Año</h3></div>' +
+          '<div class="card-head"><div><span class="eyebrow">Tabla Anual Acumulada' + ((ctx.state.tableAnnualSemesters || 0) >= 2 ? ' - Final' : (ctx.state.tableAnnualSemesters || 0) === 1 ? ' - Parciales' : '') + '</span><h3>Posiciones del Año</h3></div>' +
           '<span class="pill">' + tableAnnual.length + ' equipos</span></div>' +
           '<div class="table-wrap"><table class="standings relegation-table">' +
           '<thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DIF</th><th>PTS</th></tr></thead>' +

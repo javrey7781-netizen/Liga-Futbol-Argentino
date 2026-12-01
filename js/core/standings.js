@@ -136,9 +136,18 @@
         row.qualified = index < qualifiers;
       });
 
-      const legs = tournament.rounds === 'double' ? 2 : 1;
-      const total = rows.length * (rows.length - 1) / 2 * legs;
-      const played = rows.reduce((sum, row) => sum + row.pj, 0) / 2;
+      // Total y jugados de la zona: cuentan los partidos de zona y también
+      // la fecha cruzada (cada equipo juega una vez contra el otro grupo).
+      let total = 0;
+      let played = 0;
+      fixtures.forEach((round) => {
+        round.matches.forEach((match) => {
+          const inZone = byTeam.has(match.home) || byTeam.has(match.away);
+          if (!inZone) return;
+          total++;
+          if (state.results[match.id]) played++;
+        });
+      });
 
       return {
         index: groupIndex,
