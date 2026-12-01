@@ -132,7 +132,7 @@
         '<span class="check ' + (result && result.manual ? 'check--manual' : '') + '" title="' +
           (result ? (result.manual ? 'Resultado cargado a mano - editable' : 'Partido simulado - editable') : 'Sin resultado') + '">' +
           (result ? (result.manual ? icon('edit', 11) : icon('check', 11)) : icon('edit', 11)) + '</span>' +
-      '</div>';
+        '</div>';
 
     return '<div class="match ' + (result ? 'is-played' : '') + '" data-match-id="' + match.id + '">' +
       '<div class="team team--home">' + badge(home) + seedHome + '<span class="team-name">' + esc(home.name) + '</span></div>' +
@@ -243,8 +243,8 @@
           '<td>' + row.pj + '</td>' +
           '<td>' + (row.dg > 0 ? '+' : '') + row.dg + '</td>' +
           '<td class="pts">' + row.pts + '</td>' +
-        '</tr>';
-      }).join('');
+          '</tr>';
+        }).join('');
 
       return '<section class="card">' +
         '<div class="card-head"><div><span class="eyebrow">' + esc(group.name) + '</span><h3>Tabla</h3></div>' +
@@ -315,7 +315,7 @@
               '<span class="compact-score">' + (result ? result.homeGoals + '-' + result.awayGoals : '–') + '</span>' +
               '<span class="compact-team">' + esc(away.short) + '</span>' +
             '</div>';
-          }).join('') +
+          }).join('');
         '</div>';
       }).join('');
 
@@ -367,9 +367,12 @@
       const tables = ctx.standings.map((group) => {
         const rows = group.rows.map((row) => {
           const team = resolve(ctx, row.teamId);
+          const inLib = libSet.has(row.teamId);
+          const inSud = sudSet.has(row.teamId);
+          const cupBadgeHtml = inLib ? '<span class="cup cup--lib">L</span>' : (inSud ? '<span class="cup cup--sud">S</span>' : '');
           return '<tr class="' + (row.qualified ? 'is-qualified' : '') + '">' +
             '<td class="pos">' + row.rank + '</td>' +
-            '<td><span class="team-inline">' + badge(team, 'badge--xs') + '<span>' + esc(team.name) + '</span></span></td>' +
+            '<td><span class="team-inline">' + badge(team, 'badge--xs') + '<span>' + esc(team.name) + '</span></span>' + cupBadge + '</td>' +
             '<td>' + row.pj + '</td>' +
             '<td>' + row.pg + '</td>' +
             '<td>' + row.pe + '</td>' +
@@ -378,7 +381,6 @@
             '<td>' + row.gc + '</td>' +
             '<td>' + (row.dg > 0 ? '+' : '') + row.dg + '</td>' +
             '<td class="pts">' + row.pts + '</td>' +
-            '<td><span class="form">' + formChips(row.form) + '</span></td>' +
           '</tr>';
         }).join('');
 
@@ -387,12 +389,10 @@
             ' clasifican a ' + esc(qualificationLabel(ctx)) + '.</div>'
           : '';
 
-        return '<section class="card">' +
-          '<div class="card-head">' +
-            '<div><span class="eyebrow">' + esc(group.name) + '</span><h3>Tabla de posiciones</h3></div>' +
-            '<span class="pill">' + group.played + '/' + group.total + ' partidos</span>' +
-          '</div>' +
-          '<thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DIF</th><th>PTS</th></tr></thead>' +
+        return '<section class="card standings-card">' +
+          '<div class="card-head"><div><span class="eyebrow">' + esc(group.name) + '</span><h3>Tabla de posiciones</h3></div>' +
+          '<span class="pill">' + group.played + '/' + group.total + ' partidos</span></div>' +
+          '<div class="table-wrap"><table class="standings"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DIF</th><th>PTS</th></tr></thead>' +
           '<tbody>' + rows + '</tbody>' +
           '</table></div>' + legend +
         '</section>';
@@ -406,7 +406,7 @@
           '<td><span class="team-inline">' + badge(team, 'badge--xs') + '<span>' + esc(row.name) + '</span></span></td>' +
           '<td class="muted-cell">' + esc(team.name) + '</td>' +
           '<td class="pts">' + row.goals + '</td>' +
-        '</tr>';
+          '</tr>';
       }).join('');
 
       const relegationSection = renderRelegationHtml(ctx);
@@ -586,8 +586,8 @@
           '<span class="check ' + (result && result.manual ? 'check--manual' : '') + '" title="' +
             (result ? (result.manual ? 'Resultado cargado a mano - editable' : 'Partido simulado - editable') : 'Sin resultado') + '">' +
             (result ? (result.manual ? icon('edit', 11) : icon('check', 11)) : icon('edit', 11)) + '</span>' +
-        '</div>' +
-      '</div>';
+          '</div>' +
+        '</div>';
     } catch (error) {
       console.error('Error renderizando bracketMatch:', error);
       return '';
@@ -604,7 +604,6 @@
 
       const tableAnnual = ctx.state.tableAnnual || [];
       const tableAnnualSemesters = ctx.state.tableAnnualSemesters || 0;
-      const hasTableAnnualData = tableAnnual.length > 0;
       const champions = {
         apertura: (ctx.state.semesterChampions || {})['liga-apertura-2026'],
         clausura: (ctx.state.semesterChampions || {})['liga-clausura-2026'],
@@ -657,7 +656,7 @@
           '<td>' + row.gc + '</td>' +
           '<td>' + (row.dg > 0 ? '+' : '') + row.dg + '</td>' +
           '<td class="pts">' + row.pts + '</td>' +
-        '</tr>';
+          '</tr>';
       }).join('') : '<tr><td colspan="11" class="muted-cell">Simulá Apertura y Clausura para ver la tabla anual acumulada.</td></tr>');
 
       const champA = champions.apertura ? resolve(ctx, champions.apertura) : null;
@@ -822,8 +821,8 @@
           '<input id="teams-search" class="search-input" type="search" placeholder="Buscar club o ciudad…" value="' + esc(ctx.ui.teamsQuery || '') + '" aria-label="Buscar club">' +
           '<span class="pill" id="teams-count">' + (LAS.TEAMS ? LAS.TEAMS.length : 0) + ' clubes</span>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-action="settings">' + icon('gear', 14) + ' Ajustes</button>' +
-        '</div>' +
-        '<div class="teams-grid" id="teams-grid"></div>';
+          '</div>' +
+          '<div class="teams-grid" id="teams-grid"></div>';
 
       renderTeamsGrid(ctx);
     } catch (error) {
