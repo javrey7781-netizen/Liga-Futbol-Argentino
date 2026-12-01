@@ -50,11 +50,15 @@
     try {
       const saved = LAS.storage.load();
       const clean = saved && saved.version === 1 ? LAS.storage.sanitize(saved) : null;
-      if (clean) return clean;
+      if (clean) {
+        // Siempre iniciar en Apertura 2026
+        clean.tournamentId = 'liga-apertura-2026';
+        return clean;
+      }
     } catch (error) {
       console.error('Error cargando estado:', error);
     }
-    return createState(LAS.TOURNAMENTS[0].id, defaultTheme());
+    return createState('liga-apertura-2026', defaultTheme());
   }
 
   function applyTheme(theme) {
